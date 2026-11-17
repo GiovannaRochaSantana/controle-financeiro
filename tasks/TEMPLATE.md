@@ -1,24 +1,33 @@
-# [TASK-000-1] Nome da Tarefa
+# [Nome da Funcionalidade] - Plano Técnico de Tarefas
 
-- **Spec de Origem:** [SPEC-000](../../specs/SPEC-000-nome.md)
-- **Status:** [A Fazer | Em Progresso | Em Revisão | Concluído]
-- **Responsável:** @usuario
+- **Especificação:** `specs/[slug].md`
+- **Status Geral:** `pending`
+
+## Grafo de Dependências
+
+```mermaid
+graph TD
+    TASK-01["TASK-01: Configuração/Modelos"] --> TASK-02["TASK-02: Serviço/Repositório"]
+    TASK-02 --> TASK-03["TASK-03: UI"]
+    TASK-03 --> TASK-04["TASK-04: Testes de Aceitação"]
+```
 
 ---
 
-## 1. Objetivo da Tarefa
-Descreva de forma clara e objetiva o que deve ser implementado nesta tarefa.
+## Tarefas de Engenharia
 
-## 2. Escopo Técnico / Checklist
-- [ ] Passo 1
-- [ ] Passo 2
-- [ ] Passo 3
+### [TASK-01] [Título Conciso da Tarefa]
+- **Camada:** `config` | `data_model` | `service` | `api_contract` | `ui` | `test`
+- **Status:** `pending`
+- **Depende de:** `Nenhuma`
+- **Definição de Conclusão (DoD):**
+  - [Critério objetivo e testável de conclusão, arquivos criados e RNs cobertas]
+- **Notas de Revisão:** Nenhuma
 
-## 3. Arquivos Envolvidos
-- `caminho/do/arquivo1.ts`
-- `caminho/do/arquivo2.tsx`
-
-## 4. Como Testar / Validar
-1. Passo a passo para validar o que foi implementado.
-2. Comandos de teste (ex: `npm run test` ou testes manuais).
-
+### [TASK-02] [Título Conciso da Tarefa]
+- **Camada:** `service`
+- **Status:** `pending`
+- **Depende de:** `TASK-01`
+- **Definição de Conclusão (DoD):**
+  - [Critério objetivo e testável de conclusão, arquivos criados e RNs cobertas]
+- **Notas de Revisão:** Nenhuma

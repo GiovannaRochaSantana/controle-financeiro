@@ -1,26 +1,28 @@
-# Especificações (Specs)
+# Especificações de Funcionalidades (Specs)
 
-Esta pasta contém os documentos de especificação de funcionalidades e requisitos do projeto.
+Este diretório contém as especificações funcionais e de produto da aplicação, alinhadas rigorosamente com a skill **`spec-builder`**.
 
-## Relação com Tasks
-> **Regra:** Uma especificação (`spec`) pode possuir **múltiplas tarefas (`tasks`)** para viabilizar entregas incrementais e organizadas.
+## Diretrizes Fundamentais
 
-```mermaid
-graph TD
-    Spec["SPEC-001: Especificação da Funcionalidade"] --> Task1["TASK-001-1: Modelagem e Banco de Dados"]
-    Spec --> Task2["TASK-001-2: Backend e APIs"]
-    Spec --> Task3["TASK-001-3: Frontend e Componentes"]
-    Spec --> Task4["TASK-001-4: Testes e Validação"]
-```
+1. **Nomenclatura Semântica de Arquivos (Sem Prefixos Numéricos):**
+   - Os arquivos devem utilizar estritamente *kebab-case* semântico: `specs/[slug].md` (ex.: `specs/autenticacao.md`).
+   - Nunca utilize prefixos de etapa ou numeração (evite `01_` ou `SPEC-001-`), evitando conflitos de merge no Git e redundância.
 
-## Padrão de Nomenclatura
-- Arquivos de spec: `specs/SPEC-XXX-nome-da-funcionalidade.md` (Exemplo: `SPEC-001-autenticacao.md`)
+2. **Espelhamento 1:1 com Tasks:**
+   - Cada especificação em `specs/[slug].md` possui seu correspondente exato de engenharia em `tasks/[slug].md`.
 
-## Estrutura de uma Spec
-Para criar uma nova especificação, utilize como base o arquivo [`TEMPLATE.md`](./TEMPLATE.md):
-1. **Identificador & Título** (`SPEC-XXX`)
-2. **Contexto & Objetivo**
-3. **Requisitos Funcionais & Regras de Negócio**
-4. **Critérios de Aceite**
-5. **Tasks Vinculadas** (links para as tarefas em `/tasks/SPEC-XXX/`)
+3. **Entrevista Ativa & Alinhamento (*Grill-me*):**
+   - Não avance diante de requisitos ambíguos. Quando necessário, faça perguntas diretas com opções recomendadas ao usuário antes de consolidar a especificação.
 
+4. **Identificadores Estruturados:**
+   - As regras de negócio devem ser rotuladas como `[RN-01]`, `[RN-02]`, etc.
+   - Os critérios de aceite devem ser descritos no formato BDD/Gherkin (*Dado / Quando / Então*), cobrindo caminho feliz e fluxos de falha numerados.
+
+## Estrutura Padrão
+
+Para redigir uma nova especificação, utilize o arquivo [`TEMPLATE.md`](./TEMPLATE.md):
+- **1. História de Usuário Refinada:** `Como... Quero... Para que...`
+- **2. Dependências:** Relação com outras especificações ou indicação de independência.
+- **3. Regras de Negócio e Casos de Borda:** `[RN-01]`, `[RN-02]`, limites técnicos e tratamento de falhas.
+- **4. Critérios de Aceite (BDD / Gherkin):** Cenários detalhados de sucesso e erro.
+- **5. Fora de Escopo (Non-goals):** Delimitação explícita do que não será abordado.

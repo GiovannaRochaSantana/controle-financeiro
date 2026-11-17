@@ -1,25 +1,27 @@
-# [SPEC-000] Nome da Especificação
+# [Nome da Funcionalidade] - Especificação de Funcionalidade
 
-- **Status:** [Rascunho | Aprovado | Em Implementação | Concluído]
-- **Data:** AAAA-MM-DD
-- **Responsável:** @usuario
+## 1. História de Usuário Refinada
+**Como** [persona específica],  
+**Quero** [ação clara e sem ambiguidade],  
+**Para que** [resultado ou valor real de negócio].
 
----
+## 2. Dependências
+- [Referência a outra especificação se houver, ex: `specs/autenticacao.md`, ou declarar "Nenhuma dependência"]
 
-## 1. Contexto e Objetivo
-Descreva o problema que esta especificação resolve, a motivação e o resultado esperado.
+## 3. Regras de Negócio e Casos de Borda
+- **[RN-01] Validação:** [Regras de formato, obrigatoriedade, tamanho e restrições]
+- **[RN-02] Segurança e Permissões:** [Níveis de acesso, autenticação e limites de uso]
+- **[RN-03] Tratamento de Falhas:** [Comportamento esperado em caso de erro, timeout ou indisponibilidade com códigos HTTP correspondentes]
 
-## 2. Requisitos e Regras de Negócio
-- [ ] **RF01:** Regra de negócio ou requisito funcional 1
-- [ ] **RF02:** Regra de negócio ou requisito funcional 2
+## 4. Critérios de Aceite (BDD / Gherkin)
+- **Cenário 1 (Caminho Feliz):**
+  - **Dado** que [condição prévia]
+  - **Quando** [evento ou ação disparada]
+  - **Então** [resultado esperado observável]
+- **Cenário 2 (Tratamento de Erro):**
+  - **Dado** que [condição de falha ou dado inválido]
+  - **Quando** [evento ou ação disparada]
+  - **Então** [mensagem de erro amigável e status retornado]
 
-## 3. Critérios de Aceite
-- [ ] O comportamento X ocorre quando Y acontece.
-- [ ] Cenário de erro tratado adequadamente.
-
-## 4. Tasks Relacionadas
-*Uma spec pode conter múltiplas tasks de implementação:*
-
-- [ ] [TASK-000-1: Título da Tarefa](../tasks/SPEC-000/TASK-000-1-nome.md)
-- [ ] [TASK-000-2: Título da Tarefa](../tasks/SPEC-000/TASK-000-2-nome.md)
-
+## 5. Fora de Escopo (Non-goals)
+- [Itens, fluxos ou integrações que não pertencem a esta entrega]
