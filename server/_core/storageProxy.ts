@@ -1,4 +1,6 @@
 import type { Express } from "express";
+import fs from "node:fs";
+import path from "node:path";
 import { ENV } from "./env";
 
 export function registerStorageProxy(app: Express) {
@@ -9,8 +11,15 @@ export function registerStorageProxy(app: Express) {
       return;
     }
 
+    // Check if asset exists locally in client/public/manus-storage
+    const localPath = path.resolve(process.cwd(), "client/public/manus-storage", key);
+    if (fs.existsSync(localPath)) {
+      res.set("Cache-Control", "public, max-age=86400");
+      return res.sendFile(localPath);
+    }
+
     if (!ENV.forgeApiUrl || !ENV.forgeApiKey) {
-      res.status(500).send("Storage proxy not configured");
+      res.status(404).send("File not found in local storage");
       return;
     }
 
