@@ -28,6 +28,24 @@ function ProtectedRoute({ component: Component }: { component: React.ComponentTy
   return <Component />;
 }
 
+function RootRedirect() {
+  const authQuery = trpc.auth.me.useQuery(undefined, { retry: false });
+
+  if (authQuery.isLoading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#F4F7F5] text-sm font-semibold text-[#0E504C]">
+        Carregando seu acesso...
+      </div>
+    );
+  }
+
+  if (authQuery.data) {
+    return <Redirect to="/dashboard" />;
+  }
+
+  return <Redirect to="/login" />;
+}
+
 function Router() {
   return (
     <Switch>
@@ -39,9 +57,10 @@ function Router() {
       </Route>
       <Route path="/reset-password" component={ResetPassword} />
       <Route path="/forgot-password" component={ResetPassword} />
-      <Route path="/">
+      <Route path="/dashboard">
         {() => <ProtectedRoute component={Home} />}
       </Route>
+      <Route path="/" component={RootRedirect} />
       <Route path="/404" component={NotFound} />
       <Route component={NotFound} />
     </Switch>

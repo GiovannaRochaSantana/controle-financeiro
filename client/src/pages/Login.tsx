@@ -25,10 +25,10 @@ export default function Login({ initialMode = "login" }: LoginProps) {
   const utils = trpc.useUtils();
   const authQuery = trpc.auth.me.useQuery(undefined, { retry: false });
 
-  // Se já estiver logado, redireciona para a raiz
+  // Se já estiver logado, redireciona para o dashboard
   useEffect(() => {
     if (authQuery.data) {
-      setLocation("/");
+      setLocation("/dashboard");
     }
   }, [authQuery.data, setLocation]);
 
@@ -78,7 +78,7 @@ export default function Login({ initialMode = "login" }: LoginProps) {
 
       await utils.auth.me.invalidate();
       await authQuery.refetch();
-      setLocation("/");
+      setLocation("/dashboard");
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : "Não foi possível concluir o acesso.";
       setError(message);
