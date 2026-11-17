@@ -1,6 +1,6 @@
 import { desc, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { InsertTransaction, InsertUser, savingsDeposits, savingsGoals, transactions, users } from "../drizzle/schema";
+import { InsertPasswordResetToken, InsertTransaction, InsertUser, passwordResetTokens, savingsDeposits, savingsGoals, transactions, users } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
 let _db: ReturnType<typeof drizzle> | null = null;
@@ -161,3 +161,54 @@ export async function addSavingsDeposit(input: { userId: number; goalId: number;
   if (!created) throw new Error("Savings deposit could not be created");
   return getOrCreateSavingsGoal(input.userId);
 }
+
+export async function createPasswordResetToken(input: {
+  userId: number;
+  token: string;
+  expiresAt: Date;
+}) {
+  const db = await getDb();
+  if (!db) throw new Error("Database is not configured");
+
+  await db.insert(passwordResetTokens).values({
+    userId: input.userId,
+    token: input.token,
+    expiresAt: input.expiresAt,
+  });
+
+  return getPasswordResetToken(input.token);
+}
+
+export async function getPasswordResetToken(token: string) {
+  const db = await getDb();
+  if (!db) throw new Error("Database is not configured");
+
+  const result = await db
+    .select()
+    .from(passwordResetTokens)
+    .where(eq(passwordResetTokens.token, token))
+    .limit(1);
+
+  return result[0];
+}
+
+export async function markPasswordResetTokenAsUsed(id: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database is not configured");
+
+  await db
+    .update(passwordResetTokens)
+    .set({ usedAt: new Date() })
+    .where(eq(passwordResetTokens.id, id));
+}
+
+export async function updateUserPassword(userId: number, passwordHash: string) {
+  const db = await getDb();
+  if (!db) throw new Error("Database is not configured");
+
+  await db
+    .update(users)
+    .set({ passwordHash, updatedAt: new Date() })
+    .where(eq(users.id, userId));
+}
+

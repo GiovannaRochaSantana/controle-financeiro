@@ -3,6 +3,7 @@
  * Princípios: números em primeiro plano, verde-petróleo como âncora, hierarquia editorial e ações objetivas.
  */
 import { FormEvent, useMemo, useState } from "react";
+import { Link, useLocation } from "wouter";
 import { toast } from "sonner";
 import {
   ArrowDownRight,
@@ -231,7 +232,7 @@ function LoginScreen({ onSubmit, isSubmitting }: { onSubmit: (payload: AuthPaylo
           <form onSubmit={handleSubmit} className="space-y-5">
             {mode === "register" && <div className="space-y-2"><label htmlFor="register-name" className="text-xs font-extrabold text-[#456259]">Nome</label><Input id="register-name" type="text" autoComplete="name" value={name} onChange={(event) => { setName(event.target.value); setError(""); }} placeholder="Como podemos chamar você?" className="h-12 border-[#D5E3DE] bg-white px-4 text-sm focus-visible:ring-[#0E504C]" /></div>}
             <div className="space-y-2"><label htmlFor="login-email" className="text-xs font-extrabold text-[#456259]">Email</label><Input id="login-email" type="email" autoComplete="email" value={email} onChange={(event) => { setEmail(event.target.value); setError(""); }} placeholder="voce@email.com" className="h-12 border-[#D5E3DE] bg-white px-4 text-sm focus-visible:ring-[#0E504C]" /></div>
-            <div className="space-y-2"><div className="flex items-center justify-between"><label htmlFor="login-password" className="text-xs font-extrabold text-[#456259]">Senha</label>{mode === "login" && <button type="button" onClick={() => toast.info("A recuperação de senha será adicionada em breve.")} className="text-xs font-bold text-[#0E504C] hover:underline">Esqueci minha senha</button>}</div><div className="relative"><Input id="login-password" type={showPassword ? "text" : "password"} autoComplete={mode === "login" ? "current-password" : "new-password"} value={password} onChange={(event) => { setPassword(event.target.value); setError(""); }} placeholder="Mínimo de 6 caracteres" className="h-12 border-[#D5E3DE] bg-white px-4 pr-12 text-sm focus-visible:ring-[#0E504C]" /><button type="button" aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"} onClick={() => setShowPassword((current) => !current)} className="absolute right-3 top-1/2 -translate-y-1/2 rounded p-1.5 text-[#7D8E87] hover:bg-[#EDF4F1] hover:text-[#0E504C]">{showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</button></div></div>
+            <div className="space-y-2"><div className="flex items-center justify-between"><label htmlFor="login-password" className="text-xs font-extrabold text-[#456259]">Senha</label>{mode === "login" && <Link href="/reset-password" className="text-xs font-bold text-[#0E504C] hover:underline">Esqueci minha senha</Link>}</div><div className="relative"><Input id="login-password" type={showPassword ? "text" : "password"} autoComplete={mode === "login" ? "current-password" : "new-password"} value={password} onChange={(event) => { setPassword(event.target.value); setError(""); }} placeholder="Mínimo de 6 caracteres" className="h-12 border-[#D5E3DE] bg-white px-4 pr-12 text-sm focus-visible:ring-[#0E504C]" /><button type="button" aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"} onClick={() => setShowPassword((current) => !current)} className="absolute right-3 top-1/2 -translate-y-1/2 rounded p-1.5 text-[#7D8E87] hover:bg-[#EDF4F1] hover:text-[#0E504C]">{showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</button></div></div>
             {mode === "register" && <div className="space-y-2"><label htmlFor="register-confirmation" className="text-xs font-extrabold text-[#456259]">Confirmar senha</label><Input id="register-confirmation" type="password" autoComplete="new-password" value={confirmation} onChange={(event) => { setConfirmation(event.target.value); setError(""); }} placeholder="Repita sua senha" className="h-12 border-[#D5E3DE] bg-white px-4 text-sm focus-visible:ring-[#0E504C]" /></div>}
             {error && <p role="alert" className="border-l-2 border-[#E98470] bg-[#FDF0EC] px-3 py-2.5 text-xs font-semibold text-[#B65343]">{error}</p>}
             <Button type="submit" disabled={isSubmitting} className="h-12 w-full bg-[#0E504C] text-sm font-extrabold text-white shadow-[0_10px_24px_rgba(14,80,76,0.18)] hover:bg-[#0A403D]">{isSubmitting ? "Aguarde..." : mode === "login" ? "Entrar no meu painel" : "Criar minha conta"} {!isSubmitting && <ChevronRight className="ml-2 h-4 w-4" />}</Button>
@@ -267,6 +268,7 @@ function TransactionRow({ transaction }: { transaction: Transaction }) {
 }
 
 export default function Home() {
+  const [, setLocation] = useLocation();
   const utils = trpc.useUtils();
   const authQuery = trpc.auth.me.useQuery(undefined, { retry: false });
   const loginMutation = trpc.auth.login.useMutation();
@@ -276,6 +278,7 @@ export default function Home() {
       utils.transactions.list.setData(undefined, undefined);
       utils.savings.goal.setData(undefined, undefined);
       await authQuery.refetch();
+      setLocation("/login");
     },
   });
   const transactionsQuery = trpc.transactions.list.useQuery(undefined, { enabled: Boolean(authQuery.data), retry: false });

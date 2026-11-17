@@ -63,3 +63,16 @@ export const savingsDeposits = mysqlTable("savingsDeposits", {
 
 export type SavingsDeposit = typeof savingsDeposits.$inferSelect;
 export type InsertSavingsDeposit = typeof savingsDeposits.$inferInsert;
+
+export const passwordResetTokens = mysqlTable("passwordResetTokens", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  token: varchar("token", { length: 128 }).notNull().unique(),
+  expiresAt: timestamp("expiresAt").notNull(),
+  usedAt: timestamp("usedAt"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type PasswordResetToken = typeof passwordResetTokens.$inferSelect;
+export type InsertPasswordResetToken = typeof passwordResetTokens.$inferInsert;
+

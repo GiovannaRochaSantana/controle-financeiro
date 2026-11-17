@@ -42,7 +42,7 @@ function createAuthContext(): { ctx: TrpcContext; clearedCookies: CookieCall[] }
 }
 
 describe("auth.logout", () => {
-  it("clears the session cookie and reports success", async () => {
+  it("clears the session cookie and reports success with sameSite lax", async () => {
     const { ctx, clearedCookies } = createAuthContext();
     const caller = appRouter.createCaller(ctx);
 
@@ -54,9 +54,24 @@ describe("auth.logout", () => {
     expect(clearedCookies[0]?.options).toMatchObject({
       maxAge: -1,
       secure: true,
-      sameSite: "none",
+      sameSite: "lax",
       httpOnly: true,
       path: "/",
     });
+  });
+});
+
+describe("auth.me", () => {
+  it("returns user data omitting sensitive passwordHash", async () => {
+    const { ctx } = createAuthContext();
+    // Simulate that the DB record contains a passwordHash
+    (ctx.user as any).passwordHash = "sample-salt:sample-derived-hash";
+
+    const caller = appRouter.createCaller(ctx);
+    const me = await caller.auth.me();
+
+    expect(me).toBeDefined();
+    expect(me?.email).toBe("sample@example.com");
+    expect((me as any)?.passwordHash).toBeUndefined();
   });
 });

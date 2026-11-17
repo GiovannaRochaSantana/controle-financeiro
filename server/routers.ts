@@ -17,6 +17,16 @@ const registerSchema = credentialsSchema.extend({
   name: z.string().trim().min(2, "Digite seu nome."),
 });
 
+const requestResetSchema = z.object({
+  email: z.string().trim().toLowerCase().email("Digite um email válido."),
+});
+
+const resetPasswordSchema = z.object({
+  token: z.string().min(1, "Token de recuperação é obrigatório."),
+  password: z.string().min(6, "A senha precisa ter pelo menos 6 caracteres."),
+});
+
+
 const transactionInputSchema = z.object({
   type: z.enum(["income", "expense"]),
   description: z.string().trim().min(1).max(180),
@@ -46,7 +56,7 @@ function emailOpenId(email: string) {
   return `email_${createHash("sha256").update(email).digest("hex").slice(0, 58)}`;
 }
 
-function publicUser(user: NonNullable<Awaited<ReturnType<typeof db.getUserByEmail>>>) {
+function publicUser<T extends Record<string, any>>(user: T) {
   const { passwordHash: _passwordHash, ...safeUser } = user;
   return safeUser;
 }
@@ -55,7 +65,7 @@ export const appRouter = router({
     // if you need to use socket.io, read and register route in server/_core/index.ts, all api should start with '/api/' so that the gateway can route correctly
   system: systemRouter,
   auth: router({
-    me: publicProcedure.query(opts => opts.ctx.user),
+    me: publicProcedure.query(opts => (opts.ctx.user ? publicUser(opts.ctx.user) : null)),
     register: publicProcedure.input(registerSchema).mutation(async ({ input, ctx }) => {
       const existing = await db.getUserByEmail(input.email);
       if (existing) {
@@ -88,6 +98,59 @@ export const appRouter = router({
       return {
         success: true,
       } as const;
+    }),
+    requestPasswordReset: publicProcedure.input(requestResetSchema).mutation(async ({ input }) => {
+      const user = await db.getUserByEmail(input.email);
+      if (!user) {
+        return {
+          success: true,
+          message: "Se este email estiver cadastrado, as instruções para redefinição foram enviadas.",
+        };
+      }
+
+      const token = randomBytes(32).toString("hex");
+      const expiresAt = new Date(Date.now() + 30 * 60 * 1000); // 30 minutos
+
+      await db.createPasswordResetToken({
+        userId: user.id,
+        token,
+        expiresAt,
+      });
+
+      console.log(`[Auth] Link de recuperação para ${user.email}: /reset-password?token=${token}`);
+
+      return {
+        success: true,
+        message: "Instruções enviadas com sucesso. Verifique seu email para redefinir a senha.",
+        resetToken: process.env.NODE_ENV !== "production" ? token : undefined,
+      };
+    }),
+    verifyResetToken: publicProcedure
+      .input(z.object({ token: z.string().min(1) }))
+      .query(async ({ input }) => {
+        const resetRecord = await db.getPasswordResetToken(input.token);
+        if (!resetRecord || resetRecord.usedAt || new Date() > new Date(resetRecord.expiresAt)) {
+          return { valid: false };
+        }
+        return { valid: true };
+      }),
+    resetPassword: publicProcedure.input(resetPasswordSchema).mutation(async ({ input }) => {
+      const resetRecord = await db.getPasswordResetToken(input.token);
+      if (!resetRecord || resetRecord.usedAt || new Date() > new Date(resetRecord.expiresAt)) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "Token de recuperação inválido ou expirado.",
+        });
+      }
+
+      const newHash = hashPassword(input.password);
+      await db.updateUserPassword(resetRecord.userId, newHash);
+      await db.markPasswordResetTokenAsUsed(resetRecord.id);
+
+      return {
+        success: true,
+        message: "Senha atualizada com sucesso! Você já pode entrar com a nova senha.",
+      };
     }),
   }),
   transactions: router({
