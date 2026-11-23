@@ -22,4 +22,12 @@ describe("financial procedures", () => {
 
     await expect(caller.savings.goal()).rejects.toMatchObject({ code: "UNAUTHORIZED" });
   });
+
+  it("does not allow updating savings target without an authenticated user", async () => {
+    const caller = appRouter.createCaller(createPublicContext());
+
+    await expect(caller.savings.updateTarget({ targetAmount: 20000 })).rejects.toMatchObject({
+      code: "UNAUTHORIZED",
+    });
+  });
 });

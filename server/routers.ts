@@ -38,6 +38,10 @@ const depositInputSchema = z.object({
   amount: z.number().positive().max(100000000),
 });
 
+const updateSavingsTargetSchema = z.object({
+  targetAmount: z.number().positive("A meta precisa ser maior que zero.").max(100000000),
+});
+
 export function hashPassword(password: string) {
   const salt = randomBytes(16).toString("hex");
   const derivedKey = scryptSync(password, salt, 64).toString("hex");
@@ -172,6 +176,9 @@ export const appRouter = router({
         goalId: goal.id,
         amountCents: Math.round(input.amount * 100),
       });
+    }),
+    updateTarget: protectedProcedure.input(updateSavingsTargetSchema).mutation(async ({ input, ctx }) => {
+      return db.updateSavingsGoalTarget(ctx.user.id, Math.round(input.targetAmount * 100));
     }),
   }),
 });

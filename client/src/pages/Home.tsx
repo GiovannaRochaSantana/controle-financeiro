@@ -288,6 +288,9 @@ export default function Home() {
   const depositMutation = trpc.savings.deposit.useMutation({
     onSuccess: () => savingsQuery.refetch(),
   });
+  const updateTargetMutation = trpc.savings.updateTarget.useMutation({
+    onSuccess: () => savingsQuery.refetch(),
+  });
   const [page, setPage] = useState<Page>("dashboard");
   const [menuOpen, setMenuOpen] = useState(false);
   const [monthMenuOpen, setMonthMenuOpen] = useState(false);
@@ -298,6 +301,7 @@ export default function Home() {
   const [category, setCategory] = useState("");
   const [amount, setAmount] = useState("");
   const [cofrinhoDeposit, setCofrinhoDeposit] = useState("");
+  const [cofrinhoTargetInput, setCofrinhoTargetInput] = useState("");
 
   const transactions: Transaction[] = (transactionsQuery.data ?? []).map((item) => {
     const timestamp = new Date(item.transactionDate);
@@ -405,6 +409,21 @@ export default function Home() {
       toast.success(`${formatCurrency(normalizedAmount)} guardados no seu cofrinho.`);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Não foi possível guardar o valor.");
+    }
+  };
+
+  const updateCofrinhoGoal = async () => {
+    const normalizedTarget = Number(cofrinhoTargetInput.replace(",", "."));
+    if (!normalizedTarget || normalizedTarget <= 0) {
+      toast.error("Digite um valor válido para a meta.");
+      return;
+    }
+    try {
+      await updateTargetMutation.mutateAsync({ targetAmount: normalizedTarget });
+      setCofrinhoTargetInput("");
+      toast.success(`Meta atualizada para ${formatCurrency(normalizedTarget)}.`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Não foi possível atualizar a meta.");
     }
   };
 
@@ -645,9 +664,13 @@ export default function Home() {
                       <h2 className="mt-1 font-display text-[1.75rem] leading-[1.05] tracking-[-0.045em] text-[#3E3728]">Reserva de tranquilidade</h2>
                     </div>
                     <div>
-                      <div className="mb-2 flex items-end justify-between gap-3"><strong className="font-mono text-sm text-[#4D432E]">R$ 8.460</strong><span className="text-xs font-bold text-[#786B50]">71%</span></div>
-                      <div className="h-2 bg-[#D9CBAE]"><div className="h-full w-[71%] bg-[#C49B43]" /></div>
-                      <p className="mt-3 text-xs leading-relaxed text-[#786B50]">Faltam R$ 3.540 para cumprir sua meta até dezembro.</p>
+                      <div className="mb-2 flex items-end justify-between gap-3"><strong className="font-mono text-sm text-[#4D432E]">{formatCurrency(cofrinhoAmount)}</strong><span className="text-xs font-bold text-[#786B50]">{cofrinhoProgress}%</span></div>
+                      <div className="h-2 bg-[#D9CBAE]"><div className="h-full bg-[#C49B43]" style={{ width: `${cofrinhoProgress}%` }} /></div>
+                      <p className="mt-3 text-xs leading-relaxed text-[#786B50]">
+                        {cofrinhoAmount >= cofrinhoGoal
+                          ? "Meta atingida com sucesso!"
+                          : `Faltam ${formatCurrency(Math.max(cofrinhoGoal - cofrinhoAmount, 0))} para cumprir sua meta.`}
+                      </p>
                     </div>
                   </div>
                 </article>
@@ -694,9 +717,58 @@ export default function Home() {
                   <div className="mt-5 h-3 overflow-hidden rounded-full bg-[#D4E5DC]"><div className="h-full rounded-full bg-[#0E504C] transition-all duration-300" style={{ width: `${cofrinhoProgress}%` }} /></div>
                   <div className="mt-3 flex justify-between gap-3 text-xs font-semibold text-[#71837C]"><span>Começo</span><span>Meta: {formatCurrency(cofrinhoGoal)}</span></div>
                 </div>
-                <div className="mt-6 border-t border-[#E1EBE7] pt-5">
-                  <p className="text-sm font-extrabold text-[#173631]">Adicionar ao cofrinho</p>
-                  <div className="mt-3 flex flex-col gap-2 sm:flex-row"><Input aria-label="Valor para guardar" type="number" min="0" step="0.01" value={cofrinhoDeposit} onChange={(event) => setCofrinhoDeposit(event.target.value)} placeholder="Ex.: 50,00" className="h-11 border-[#D5E3DE] bg-white focus-visible:ring-[#0E504C]" /><Button onClick={addToCofrinho} className="h-11 bg-[#0E504C] px-5 text-xs font-bold text-white hover:bg-[#0A403D]">Guardar valor</Button></div>
+                <div className="mt-6 grid gap-6 border-t border-[#E1EBE7] pt-5 sm:grid-cols-2">
+                  <div className="space-y-3">
+                    <div>
+                      <p className="text-sm font-extrabold text-[#173631]">Adicionar ao cofrinho</p>
+                      <p className="mt-0.5 text-xs text-[#71837C]">Guarde um valor para sua reserva.</p>
+                    </div>
+                    <div className="flex flex-col gap-2 sm:flex-row">
+                      <Input
+                        aria-label="Valor para guardar"
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        value={cofrinhoDeposit}
+                        onChange={(event) => setCofrinhoDeposit(event.target.value)}
+                        placeholder="Ex.: 50,00"
+                        className="h-11 border-[#D5E3DE] bg-white focus-visible:ring-[#0E504C]"
+                      />
+                      <Button
+                        onClick={addToCofrinho}
+                        disabled={depositMutation.isPending}
+                        className="h-11 shrink-0 bg-[#0E504C] px-5 text-xs font-bold text-white hover:bg-[#0A403D]"
+                      >
+                        {depositMutation.isPending ? "Guardando..." : "Guardar valor"}
+                      </Button>
+                    </div>
+                  </div>
+
+                  <div className="space-y-3 sm:border-l sm:border-[#E1EBE7] sm:pl-6">
+                    <div>
+                      <p className="text-sm font-extrabold text-[#173631]">Ajustar meta</p>
+                      <p className="mt-0.5 text-xs text-[#71837C]">Defina um novo objetivo para o cofrinho.</p>
+                    </div>
+                    <div className="flex flex-col gap-2 sm:flex-row">
+                      <Input
+                        aria-label="Novo valor da meta"
+                        type="number"
+                        min="1"
+                        step="0.01"
+                        value={cofrinhoTargetInput}
+                        onChange={(event) => setCofrinhoTargetInput(event.target.value)}
+                        placeholder={`Atual: ${formatCurrency(cofrinhoGoal)}`}
+                        className="h-11 border-[#D5E3DE] bg-white focus-visible:ring-[#0E504C]"
+                      />
+                      <Button
+                        onClick={updateCofrinhoGoal}
+                        disabled={updateTargetMutation.isPending}
+                        className="h-11 shrink-0 border border-[#0E504C] bg-white px-5 text-xs font-bold text-[#0E504C] hover:bg-[#EAF3EF]"
+                      >
+                        {updateTargetMutation.isPending ? "Salvando..." : "Definir meta"}
+                      </Button>
+                    </div>
+                  </div>
                 </div>
               </article>
               <article className="relative min-h-[330px] overflow-hidden rounded-[1.35rem] bg-[#F1E8D7] p-6">
