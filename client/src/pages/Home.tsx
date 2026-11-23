@@ -8,7 +8,6 @@ import { toast } from "sonner";
 import {
   ArrowDownRight,
   ArrowUpRight,
-  Bell,
   CalendarDays,
   ChevronDown,
   ChevronRight,
@@ -635,10 +634,6 @@ export default function Home() {
                 </div>
               )}
             </div>
-            <button type="button" aria-label="Notificações" onClick={() => toast.info("Você não tem novas notificações.")} className="relative rounded-full border border-[#D7E4DF] bg-white p-2.5 text-[#426059] transition hover:border-[#0E504C] hover:text-[#0E504C]">
-              <Bell className="h-4 w-4" />
-              <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-[#E98470]" />
-            </button>
             <button type="button" className="flex h-9 w-9 items-center justify-center rounded-full bg-[#F2D4BF] text-xs font-extrabold text-[#734535] shadow-sm" onClick={() => logoutMutation.mutate()} aria-label="Sair da conta">{(authQuery.data.name ?? authQuery.data.email ?? "U").slice(0, 2).toUpperCase()}</button>
           </div>
         </header>
