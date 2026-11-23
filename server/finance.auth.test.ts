@@ -17,6 +17,20 @@ describe("financial procedures", () => {
     await expect(caller.transactions.list()).rejects.toMatchObject({ code: "UNAUTHORIZED" });
   });
 
+  it("does not allow updating a transaction without an authenticated user", async () => {
+    const caller = appRouter.createCaller(createPublicContext());
+
+    await expect(
+      caller.transactions.update({
+        id: 1,
+        type: "expense",
+        description: "Mercado",
+        category: "Alimentação",
+        amount: 50,
+      })
+    ).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+  });
+
   it("does not expose the savings goal without an authenticated user", async () => {
     const caller = appRouter.createCaller(createPublicContext());
 

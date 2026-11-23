@@ -1,4 +1,4 @@
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
 import { InsertPasswordResetToken, InsertTransaction, InsertUser, passwordResetTokens, savingsDeposits, savingsGoals, transactions, users } from "../drizzle/schema";
 import { ENV } from './_core/env';
@@ -137,6 +137,41 @@ export async function createTransaction(input: Omit<InsertTransaction, "id" | "c
   if (!created) throw new Error("Transaction could not be created");
   const result = await db.select().from(transactions).where(eq(transactions.id, created.id)).limit(1);
   return result[0];
+}
+
+export async function updateTransaction(input: {
+  id: number;
+  userId: number;
+  type?: "income" | "expense";
+  description?: string;
+  category?: string;
+  amountCents?: number;
+  transactionDate?: Date;
+}) {
+  const db = await getDb();
+  if (!db) throw new Error("Database is not configured");
+
+  const [existing] = await db
+    .select()
+    .from(transactions)
+    .where(and(eq(transactions.id, input.id), eq(transactions.userId, input.userId)))
+    .limit(1);
+
+  if (!existing) {
+    throw new Error("Lançamento não encontrado ou permissão negada.");
+  }
+
+  const updateSet: Partial<InsertTransaction> = {};
+  if (input.type !== undefined) updateSet.type = input.type;
+  if (input.description !== undefined) updateSet.description = input.description;
+  if (input.category !== undefined) updateSet.category = input.category;
+  if (input.amountCents !== undefined) updateSet.amountCents = input.amountCents;
+  if (input.transactionDate !== undefined) updateSet.transactionDate = input.transactionDate;
+
+  await db.update(transactions).set(updateSet).where(eq(transactions.id, input.id));
+
+  const [updated] = await db.select().from(transactions).where(eq(transactions.id, input.id)).limit(1);
+  return updated;
 }
 
 export async function getOrCreateSavingsGoal(userId: number) {

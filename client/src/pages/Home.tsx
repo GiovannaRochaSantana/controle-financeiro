@@ -17,6 +17,7 @@ import {
   Landmark,
   Menu,
   MoreHorizontal,
+  Pencil,
   PiggyBank,
   Plus,
   ReceiptText,
@@ -244,10 +245,16 @@ function LoginScreen({ onSubmit, isSubmitting }: { onSubmit: (payload: AuthPaylo
   );
 }
 
-function TransactionRow({ transaction }: { transaction: Transaction }) {
+function TransactionRow({
+  transaction,
+  onEdit,
+}: {
+  transaction: Transaction;
+  onEdit?: (transaction: Transaction) => void;
+}) {
   const positive = transaction.kind === "income";
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 border-b border-[#DDE7E3] py-4 last:border-0 md:grid-cols-[minmax(0,1.35fr)_minmax(100px,0.7fr)_120px_112px] md:items-center">
+    <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 border-b border-[#DDE7E3] py-4 last:border-0 md:grid-cols-[minmax(0,1.35fr)_minmax(100px,0.7fr)_120px_112px_40px] md:items-center">
       <div className="flex min-w-0 items-center gap-3">
         <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${positive ? "bg-[#DEF8ED] text-[#218766]" : "bg-[#FCE8E2] text-[#C85F4D]"}`}>
           {positive ? <ArrowDownRight className="h-4 w-4" /> : <ArrowUpRight className="h-4 w-4" />}
@@ -259,9 +266,26 @@ function TransactionRow({ transaction }: { transaction: Transaction }) {
       </div>
       <p className="hidden text-xs font-medium text-[#687773] md:block">{transaction.category}</p>
       <p className="hidden text-xs font-medium text-[#687773] md:block">{transaction.date}</p>
-      <p className={`text-right font-mono text-sm font-bold ${positive ? "text-[#218766]" : "text-[#C85F4D]"}`}>
-        {positive ? "+" : "−"}{formatCurrency(transaction.value)}
-      </p>
+      <div className="flex items-center justify-end gap-2 md:contents">
+        <p className={`text-right font-mono text-sm font-bold ${positive ? "text-[#218766]" : "text-[#C85F4D]"}`}>
+          {positive ? "+" : "−"}{formatCurrency(transaction.value)}
+        </p>
+        {onEdit ? (
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={() => onEdit(transaction)}
+              className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#D5E3DE] bg-white text-[#52736A] shadow-xs transition hover:border-[#0E504C] hover:bg-[#EBF4F1] hover:text-[#0E504C]"
+              aria-label={`Editar ${transaction.title}`}
+              title="Editar lançamento"
+            >
+              <Pencil className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        ) : (
+          <div className="hidden md:block" />
+        )}
+      </div>
     </div>
   );
 }
@@ -285,6 +309,9 @@ export default function Home() {
   const createTransactionMutation = trpc.transactions.create.useMutation({
     onSuccess: () => transactionsQuery.refetch(),
   });
+  const updateTransactionMutation = trpc.transactions.update.useMutation({
+    onSuccess: () => transactionsQuery.refetch(),
+  });
   const depositMutation = trpc.savings.deposit.useMutation({
     onSuccess: () => savingsQuery.refetch(),
   });
@@ -296,6 +323,7 @@ export default function Home() {
   const [monthMenuOpen, setMonthMenuOpen] = useState(false);
   const [selectedMonth, setSelectedMonth] = useState("Setembro 2026");
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [editingTransactionId, setEditingTransactionId] = useState<number | null>(null);
   const [transactionType, setTransactionType] = useState<TransactionKind>("expense");
   const [description, setDescription] = useState("");
   const [category, setCategory] = useState("");
@@ -374,6 +402,7 @@ export default function Home() {
       : visibleTransactions;
 
   const openTransaction = (type: TransactionKind) => {
+    setEditingTransactionId(null);
     setTransactionType(type);
     setDescription("");
     setCategory("");
@@ -381,7 +410,16 @@ export default function Home() {
     setDialogOpen(true);
   };
 
-  const createTransaction = async () => {
+  const openEditTransaction = (tx: Transaction) => {
+    setEditingTransactionId(tx.id);
+    setTransactionType(tx.kind);
+    setDescription(tx.title);
+    setCategory(tx.category);
+    setAmount(tx.value.toString());
+    setDialogOpen(true);
+  };
+
+  const saveTransaction = async () => {
     const normalizedAmount = Number(amount.replace(",", "."));
     if (!description.trim() || !category.trim() || !normalizedAmount || normalizedAmount <= 0) {
       toast.error("Preencha a descrição, categoria e um valor válido.");
@@ -389,9 +427,26 @@ export default function Home() {
     }
 
     try {
-      await createTransactionMutation.mutateAsync({ type: transactionType, description: description.trim(), category: category.trim(), amount: normalizedAmount });
-      setDialogOpen(false);
-      toast.success(transactionType === "income" ? "Receita salva no seu saldo." : "Despesa salva no seu saldo.");
+      if (editingTransactionId) {
+        await updateTransactionMutation.mutateAsync({
+          id: editingTransactionId,
+          type: transactionType,
+          description: description.trim(),
+          category: category.trim(),
+          amount: normalizedAmount,
+        });
+        setDialogOpen(false);
+        toast.success(transactionType === "income" ? "Receita atualizada com sucesso." : "Despesa atualizada com sucesso.");
+      } else {
+        await createTransactionMutation.mutateAsync({
+          type: transactionType,
+          description: description.trim(),
+          category: category.trim(),
+          amount: normalizedAmount,
+        });
+        setDialogOpen(false);
+        toast.success(transactionType === "income" ? "Receita salva no seu saldo." : "Despesa salva no seu saldo.");
+      }
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Não foi possível salvar o lançamento.");
     }
@@ -649,8 +704,8 @@ export default function Home() {
                     <button type="button" onClick={() => changePage("expenses")} className="flex items-center gap-1 text-xs font-bold text-[#0E504C] hover:underline">Ver tudo <ChevronRight className="h-3.5 w-3.5" /></button>
                   </div>
                   <div className="mt-5">
-                    <div className="hidden grid-cols-[minmax(0,1.35fr)_minmax(100px,0.7fr)_120px_112px] gap-3 border-b border-[#DDE7E3] pb-3 text-[0.62rem] font-bold uppercase tracking-[0.13em] text-[#85938E] md:grid"><span>Movimentação</span><span>Categoria</span><span>Data</span><span className="text-right">Valor</span></div>
-                    {transactions.slice(0, 5).map((transaction) => <TransactionRow key={transaction.id} transaction={transaction} />)}
+                    <div className="hidden grid-cols-[minmax(0,1.35fr)_minmax(100px,0.7fr)_120px_112px_40px] gap-3 border-b border-[#DDE7E3] pb-3 text-[0.62rem] font-bold uppercase tracking-[0.13em] text-[#85938E] md:grid"><span>Movimentação</span><span>Categoria</span><span>Data</span><span className="text-right">Valor</span><span className="text-right">Ação</span></div>
+                    {transactions.slice(0, 5).map((transaction) => <TransactionRow key={transaction.id} transaction={transaction} onEdit={openEditTransaction} />)}
                   </div>
                 </article>
 
@@ -696,7 +751,7 @@ export default function Home() {
                     {page === "expenses" ? "Saídas registradas" : "Entradas registradas"}
                   </h2>
                 </div>
-                <div className="mt-6"><div className="hidden grid-cols-[minmax(0,1.35fr)_minmax(100px,0.7fr)_120px_112px] gap-3 border-b border-[#DDE7E3] pb-3 text-[0.62rem] font-bold uppercase tracking-[0.13em] text-[#85938E] md:grid"><span>Movimentação</span><span>Categoria</span><span>Data</span><span className="text-right">Valor</span></div>{filteredTransactions.length ? filteredTransactions.map((transaction) => <TransactionRow key={transaction.id} transaction={transaction} />) : <p className="py-10 text-center text-sm text-[#82918D]">Nenhum lançamento salvo em {selectedMonth.toLowerCase()}.</p>}</div>
+                <div className="mt-6"><div className="hidden grid-cols-[minmax(0,1.35fr)_minmax(100px,0.7fr)_120px_112px_40px] gap-3 border-b border-[#DDE7E3] pb-3 text-[0.62rem] font-bold uppercase tracking-[0.13em] text-[#85938E] md:grid"><span>Movimentação</span><span>Categoria</span><span>Data</span><span className="text-right">Valor</span><span className="text-right">Ação</span></div>{filteredTransactions.length ? filteredTransactions.map((transaction) => <TransactionRow key={transaction.id} transaction={transaction} onEdit={openEditTransaction} />) : <p className="py-10 text-center text-sm text-[#82918D]">Nenhum lançamento salvo em {selectedMonth.toLowerCase()}.</p>}</div>
               </section>
             </>
           )}
@@ -787,14 +842,91 @@ export default function Home() {
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="max-w-md border-[#D7E4DF] bg-[#FBFCFB] p-0 shadow-2xl sm:rounded-[1.35rem]">
           <div className="border-b border-[#DFE9E5] px-6 pb-5 pt-6">
-            <DialogHeader><p className="fin-eyebrow">Novo lançamento</p><DialogTitle className="mt-1 font-display text-[1.9rem] tracking-[-0.045em] text-[#173631]">{transactionType === "income" ? "Registrar receita" : "Registrar despesa"}</DialogTitle><DialogDescription className="mt-1 text-sm text-[#687A74]">O saldo e os resumos serão atualizados imediatamente.</DialogDescription></DialogHeader>
+            <DialogHeader>
+              <p className="fin-eyebrow">{editingTransactionId ? "Editar lançamento" : "Novo lançamento"}</p>
+              <DialogTitle className="mt-1 font-display text-[1.9rem] tracking-[-0.045em] text-[#173631]">
+                {editingTransactionId
+                  ? (transactionType === "income" ? "Editar receita" : "Editar despesa")
+                  : (transactionType === "income" ? "Registrar receita" : "Registrar despesa")}
+              </DialogTitle>
+              <DialogDescription className="mt-1 text-sm text-[#687A74]">
+                O saldo e os resumos serão atualizados imediatamente.
+              </DialogDescription>
+            </DialogHeader>
           </div>
           <div className="space-y-5 px-6 py-5">
-            <div className="grid grid-cols-2 border border-[#D6E4DF] bg-white p-1"><button type="button" onClick={() => setTransactionType("expense")} className={`px-3 py-2 text-xs font-bold transition ${transactionType === "expense" ? "bg-[#FCE5DE] text-[#B84F3E]" : "text-[#70817C]"}`}>Despesa</button><button type="button" onClick={() => setTransactionType("income")} className={`px-3 py-2 text-xs font-bold transition ${transactionType === "income" ? "bg-[#DEF8ED] text-[#1A795B]" : "text-[#70817C]"}`}>Receita</button></div>
-            <div className="space-y-2"><Label htmlFor="description" className="text-xs font-bold text-[#456259]">Descrição</Label><Input id="description" value={description} onChange={(event) => setDescription(event.target.value)} placeholder={transactionType === "income" ? "Ex.: Projeto Aurora" : "Ex.: Mercado da semana"} className="h-11 border-[#D5E3DE] bg-white focus-visible:ring-[#0E504C]" /></div>
-            <div className="grid grid-cols-2 gap-3"><div className="space-y-2"><Label htmlFor="category" className="text-xs font-bold text-[#456259]">Categoria</Label><Input id="category" value={category} onChange={(event) => setCategory(event.target.value)} placeholder={transactionType === "income" ? "Freelance" : "Alimentação"} className="h-11 border-[#D5E3DE] bg-white focus-visible:ring-[#0E504C]" /></div><div className="space-y-2"><Label htmlFor="amount" className="text-xs font-bold text-[#456259]">Valor (R$)</Label><Input id="amount" type="number" min="0" step="0.01" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder="0,00" className="h-11 border-[#D5E3DE] bg-white focus-visible:ring-[#0E504C]" /></div></div>
+            <div className="grid grid-cols-2 border border-[#D6E4DF] bg-white p-1">
+              <button
+                type="button"
+                onClick={() => setTransactionType("expense")}
+                className={`px-3 py-2 text-xs font-bold transition ${transactionType === "expense" ? "bg-[#FCE5DE] text-[#B84F3E]" : "text-[#70817C]"}`}
+              >
+                Despesa
+              </button>
+              <button
+                type="button"
+                onClick={() => setTransactionType("income")}
+                className={`px-3 py-2 text-xs font-bold transition ${transactionType === "income" ? "bg-[#DEF8ED] text-[#1A795B]" : "text-[#70817C]"}`}
+              >
+                Receita
+              </button>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="description" className="text-xs font-bold text-[#456259]">Descrição</Label>
+              <Input
+                id="description"
+                value={description}
+                onChange={(event) => setDescription(event.target.value)}
+                placeholder={transactionType === "income" ? "Ex.: Projeto Aurora" : "Ex.: Mercado da semana"}
+                className="h-11 border-[#D5E3DE] bg-white focus-visible:ring-[#0E504C]"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-2">
+                <Label htmlFor="category" className="text-xs font-bold text-[#456259]">Categoria</Label>
+                <Input
+                  id="category"
+                  value={category}
+                  onChange={(event) => setCategory(event.target.value)}
+                  placeholder={transactionType === "income" ? "Freelance" : "Alimentação"}
+                  className="h-11 border-[#D5E3DE] bg-white focus-visible:ring-[#0E504C]"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="amount" className="text-xs font-bold text-[#456259]">Valor (R$)</Label>
+                <Input
+                  id="amount"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={amount}
+                  onChange={(event) => setAmount(event.target.value)}
+                  placeholder="0,00"
+                  className="h-11 border-[#D5E3DE] bg-white focus-visible:ring-[#0E504C]"
+                />
+              </div>
+            </div>
           </div>
-          <div className="flex justify-end gap-2 border-t border-[#DFE9E5] bg-[#F5F8F6] px-6 py-4"><Button variant="outline" onClick={() => setDialogOpen(false)} className="border-[#D3E1DC] bg-white text-xs font-bold text-[#486259]">Cancelar</Button><Button onClick={createTransaction} className="bg-[#0E504C] text-xs font-bold text-white hover:bg-[#0A403D]">Salvar lançamento</Button></div>
+          <div className="flex justify-end gap-2 border-t border-[#DFE9E5] bg-[#F5F8F6] px-6 py-4">
+            <Button
+              variant="outline"
+              onClick={() => setDialogOpen(false)}
+              className="border-[#D3E1DC] bg-white text-xs font-bold text-[#486259]"
+            >
+              Cancelar
+            </Button>
+            <Button
+              onClick={saveTransaction}
+              disabled={createTransactionMutation.isPending || updateTransactionMutation.isPending}
+              className="bg-[#0E504C] text-xs font-bold text-white hover:bg-[#0A403D]"
+            >
+              {createTransactionMutation.isPending || updateTransactionMutation.isPending
+                ? "Salvando..."
+                : editingTransactionId
+                  ? "Salvar alterações"
+                  : "Salvar lançamento"}
+            </Button>
+          </div>
         </DialogContent>
       </Dialog>
     </div>

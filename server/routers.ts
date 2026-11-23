@@ -34,6 +34,14 @@ const transactionInputSchema = z.object({
   amount: z.number().positive().max(100000000),
 });
 
+const updateTransactionInputSchema = z.object({
+  id: z.number().int().positive(),
+  type: z.enum(["income", "expense"]),
+  description: z.string().trim().min(1).max(180),
+  category: z.string().trim().min(1).max(80),
+  amount: z.number().positive().max(100000000),
+});
+
 const depositInputSchema = z.object({
   amount: z.number().positive().max(100000000),
 });
@@ -160,6 +168,14 @@ export const appRouter = router({
   transactions: router({
     list: protectedProcedure.query(({ ctx }) => db.getTransactionsByUser(ctx.user.id)),
     create: protectedProcedure.input(transactionInputSchema).mutation(({ input, ctx }) => db.createTransaction({
+      userId: ctx.user.id,
+      type: input.type,
+      description: input.description,
+      category: input.category,
+      amountCents: Math.round(input.amount * 100),
+    })),
+    update: protectedProcedure.input(updateTransactionInputSchema).mutation(({ input, ctx }) => db.updateTransaction({
+      id: input.id,
       userId: ctx.user.id,
       type: input.type,
       description: input.description,
