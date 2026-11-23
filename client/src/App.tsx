@@ -29,20 +29,6 @@ function ProtectedRoute({ component: Component }: { component: React.ComponentTy
 }
 
 function RootRedirect() {
-  const authQuery = trpc.auth.me.useQuery(undefined, { retry: false });
-
-  if (authQuery.isLoading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-[#F4F7F5] text-sm font-semibold text-[#0E504C]">
-        Carregando seu acesso...
-      </div>
-    );
-  }
-
-  if (authQuery.data) {
-    return <Redirect to="/dashboard" />;
-  }
-
   return <Redirect to="/login" />;
 }
 

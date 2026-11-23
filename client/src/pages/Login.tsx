@@ -25,13 +25,6 @@ export default function Login({ initialMode = "login" }: LoginProps) {
   const utils = trpc.useUtils();
   const authQuery = trpc.auth.me.useQuery(undefined, { retry: false });
 
-  // Se já estiver logado, redireciona para o dashboard
-  useEffect(() => {
-    if (authQuery.data) {
-      setLocation("/dashboard");
-    }
-  }, [authQuery.data, setLocation]);
-
   useEffect(() => {
     setMode(initialMode);
     setError("");
@@ -158,6 +151,20 @@ export default function Login({ initialMode = "login" }: LoginProps) {
                 : "Cadastre-se para salvar suas movimentações com segurança."}
             </p>
           </div>
+
+          {authQuery.data && (
+            <div className="mb-6 flex items-center justify-between rounded-xl border border-[#0E504C]/20 bg-[#E8F4F0] p-4 text-xs text-[#0E504C]">
+              <span>
+                Conectado como <strong>{authQuery.data.name || authQuery.data.email}</strong>
+              </span>
+              <Link
+                href="/dashboard"
+                className="font-bold underline hover:text-[#073732]"
+              >
+                Ir para o Dashboard &rarr;
+              </Link>
+            </div>
+          )}
 
           <form onSubmit={handleSubmit} className="space-y-5">
             {mode === "register" && (
