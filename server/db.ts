@@ -174,6 +174,24 @@ export async function updateTransaction(input: {
   return updated;
 }
 
+export async function deleteTransaction(input: { id: number; userId: number }) {
+  const db = await getDb();
+  if (!db) throw new Error("Database is not configured");
+
+  const [existing] = await db
+    .select()
+    .from(transactions)
+    .where(and(eq(transactions.id, input.id), eq(transactions.userId, input.userId)))
+    .limit(1);
+
+  if (!existing) {
+    throw new Error("Lançamento não encontrado ou permissão negada.");
+  }
+
+  await db.delete(transactions).where(eq(transactions.id, input.id));
+  return { success: true, id: input.id };
+}
+
 export async function getOrCreateSavingsGoal(userId: number) {
   const db = await getDb();
   if (!db) throw new Error("Database is not configured");

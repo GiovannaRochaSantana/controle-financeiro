@@ -31,6 +31,14 @@ describe("financial procedures", () => {
     ).rejects.toMatchObject({ code: "UNAUTHORIZED" });
   });
 
+  it("does not allow deleting a transaction without an authenticated user", async () => {
+    const caller = appRouter.createCaller(createPublicContext());
+
+    await expect(caller.transactions.delete({ id: 1 })).rejects.toMatchObject({
+      code: "UNAUTHORIZED",
+    });
+  });
+
   it("does not expose the savings goal without an authenticated user", async () => {
     const caller = appRouter.createCaller(createPublicContext());
 

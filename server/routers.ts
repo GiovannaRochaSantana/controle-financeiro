@@ -186,6 +186,10 @@ export const appRouter = router({
       amountCents: Math.round(input.amount * 100),
       transactionDate: input.date ? new Date(input.date + "T12:00:00") : undefined,
     })),
+    delete: protectedProcedure.input(z.object({ id: z.number().int().positive() })).mutation(({ input, ctx }) => db.deleteTransaction({
+      id: input.id,
+      userId: ctx.user.id,
+    })),
   }),
   savings: router({
     goal: protectedProcedure.query(({ ctx }) => db.getOrCreateSavingsGoal(ctx.user.id)),

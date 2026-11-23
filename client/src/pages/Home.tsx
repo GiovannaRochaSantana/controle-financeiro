@@ -22,6 +22,7 @@ import {
   ReceiptText,
   Sparkles,
   Target,
+  Trash2,
   WalletCards,
   X,
   Eye,
@@ -257,13 +258,15 @@ function LoginScreen({ onSubmit, isSubmitting }: { onSubmit: (payload: AuthPaylo
 function TransactionRow({
   transaction,
   onEdit,
+  onDelete,
 }: {
   transaction: Transaction;
   onEdit?: (transaction: Transaction) => void;
+  onDelete?: (transaction: Transaction) => void;
 }) {
   const positive = transaction.kind === "income";
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 border-b border-[#DDE7E3] py-4 last:border-0 md:grid-cols-[minmax(0,1.35fr)_minmax(100px,0.7fr)_120px_112px_40px] md:items-center">
+    <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 border-b border-[#DDE7E3] py-4 last:border-0 md:grid-cols-[minmax(0,1.35fr)_minmax(100px,0.7fr)_120px_112px_74px] md:items-center">
       <div className="flex min-w-0 items-center gap-3">
         <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${positive ? "bg-[#DEF8ED] text-[#218766]" : "bg-[#FCE8E2] text-[#C85F4D]"}`}>
           {positive ? <ArrowDownRight className="h-4 w-4" /> : <ArrowUpRight className="h-4 w-4" />}
@@ -279,8 +282,8 @@ function TransactionRow({
         <p className={`text-right font-mono text-sm font-bold ${positive ? "text-[#218766]" : "text-[#C85F4D]"}`}>
           {positive ? "+" : "−"}{formatCurrency(transaction.value)}
         </p>
-        {onEdit ? (
-          <div className="flex justify-end">
+        <div className="flex items-center justify-end gap-1.5">
+          {onEdit && (
             <button
               type="button"
               onClick={() => onEdit(transaction)}
@@ -290,10 +293,19 @@ function TransactionRow({
             >
               <Pencil className="h-3.5 w-3.5" />
             </button>
-          </div>
-        ) : (
-          <div className="hidden md:block" />
-        )}
+          )}
+          {onDelete && (
+            <button
+              type="button"
+              onClick={() => onDelete(transaction)}
+              className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#D5E3DE] bg-white text-[#8A9995] shadow-xs transition hover:border-[#E98470] hover:bg-[#FDF0EC] hover:text-[#B65343]"
+              aria-label={`Excluir ${transaction.title}`}
+              title="Excluir lançamento"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );
@@ -319,6 +331,9 @@ export default function Home() {
     onSuccess: () => transactionsQuery.refetch(),
   });
   const updateTransactionMutation = trpc.transactions.update.useMutation({
+    onSuccess: () => transactionsQuery.refetch(),
+  });
+  const deleteTransactionMutation = trpc.transactions.delete.useMutation({
     onSuccess: () => transactionsQuery.refetch(),
   });
   const depositMutation = trpc.savings.deposit.useMutation({
@@ -480,6 +495,24 @@ export default function Home() {
       setDialogOpen(false);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Não foi possível salvar o lançamento.");
+    }
+  };
+
+  const handleDeleteTransaction = async (tx: Transaction) => {
+    if (!window.confirm(`Tem certeza que deseja apagar o lançamento "${tx.title}" (${formatCurrency(tx.value)})?`)) {
+      return;
+    }
+    try {
+      await deleteTransactionMutation.mutateAsync({ id: tx.id });
+      await utils.transactions.list.invalidate();
+      await transactionsQuery.refetch();
+      toast.success("Lançamento excluído com sucesso.");
+      if (editingTransactionId === tx.id) {
+        setDialogOpen(false);
+        setEditingTransactionId(null);
+      }
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Não foi possível excluir o lançamento.");
     }
   };
 
@@ -741,8 +774,8 @@ export default function Home() {
                     <button type="button" onClick={() => changePage("expenses")} className="flex items-center gap-1 text-xs font-bold text-[#0E504C] hover:underline">Ver tudo <ChevronRight className="h-3.5 w-3.5" /></button>
                   </div>
                   <div className="mt-5">
-                    <div className="hidden grid-cols-[minmax(0,1.35fr)_minmax(100px,0.7fr)_120px_112px_40px] gap-3 border-b border-[#DDE7E3] pb-3 text-[0.62rem] font-bold uppercase tracking-[0.13em] text-[#85938E] md:grid"><span>Movimentação</span><span>Categoria</span><span>Data</span><span className="text-right">Valor</span><span className="text-right">Ação</span></div>
-                    {transactions.slice(0, 5).map((transaction) => <TransactionRow key={transaction.id} transaction={transaction} onEdit={openEditTransaction} />)}
+                    <div className="hidden grid-cols-[minmax(0,1.35fr)_minmax(100px,0.7fr)_120px_112px_74px] gap-3 border-b border-[#DDE7E3] pb-3 text-[0.62rem] font-bold uppercase tracking-[0.13em] text-[#85938E] md:grid"><span>Movimentação</span><span>Categoria</span><span>Data</span><span className="text-right">Valor</span><span className="text-right">Ações</span></div>
+                    {transactions.slice(0, 5).map((transaction) => <TransactionRow key={transaction.id} transaction={transaction} onEdit={openEditTransaction} onDelete={handleDeleteTransaction} />)}
                   </div>
                 </article>
 
@@ -788,7 +821,7 @@ export default function Home() {
                     {page === "expenses" ? "Saídas registradas" : "Entradas registradas"}
                   </h2>
                 </div>
-                <div className="mt-6"><div className="hidden grid-cols-[minmax(0,1.35fr)_minmax(100px,0.7fr)_120px_112px_40px] gap-3 border-b border-[#DDE7E3] pb-3 text-[0.62rem] font-bold uppercase tracking-[0.13em] text-[#85938E] md:grid"><span>Movimentação</span><span>Categoria</span><span>Data</span><span className="text-right">Valor</span><span className="text-right">Ação</span></div>{filteredTransactions.length ? filteredTransactions.map((transaction) => <TransactionRow key={transaction.id} transaction={transaction} onEdit={openEditTransaction} />) : <p className="py-10 text-center text-sm text-[#82918D]">Nenhum lançamento salvo em {selectedMonth.toLowerCase()}.</p>}</div>
+                <div className="mt-6"><div className="hidden grid-cols-[minmax(0,1.35fr)_minmax(100px,0.7fr)_120px_112px_74px] gap-3 border-b border-[#DDE7E3] pb-3 text-[0.62rem] font-bold uppercase tracking-[0.13em] text-[#85938E] md:grid"><span>Movimentação</span><span>Categoria</span><span>Data</span><span className="text-right">Valor</span><span className="text-right">Ações</span></div>{filteredTransactions.length ? filteredTransactions.map((transaction) => <TransactionRow key={transaction.id} transaction={transaction} onEdit={openEditTransaction} onDelete={handleDeleteTransaction} />) : <p className="py-10 text-center text-sm text-[#82918D]">Nenhum lançamento salvo em {selectedMonth.toLowerCase()}.</p>}</div>
               </section>
             </>
           )}
@@ -954,25 +987,43 @@ export default function Home() {
               />
             </div>
           </div>
-          <div className="flex justify-end gap-2 border-t border-[#DFE9E5] bg-[#F5F8F6] px-6 py-4">
-            <Button
-              variant="outline"
-              onClick={() => setDialogOpen(false)}
-              className="border-[#D3E1DC] bg-white text-xs font-bold text-[#486259]"
-            >
-              Cancelar
-            </Button>
-            <Button
-              onClick={saveTransaction}
-              disabled={createTransactionMutation.isPending || updateTransactionMutation.isPending}
-              className="bg-[#0E504C] text-xs font-bold text-white hover:bg-[#0A403D]"
-            >
-              {createTransactionMutation.isPending || updateTransactionMutation.isPending
-                ? "Salvando..."
-                : editingTransactionId
-                  ? "Salvar alterações"
-                  : "Salvar lançamento"}
-            </Button>
+          <div className="flex items-center justify-between border-t border-[#DFE9E5] bg-[#F5F8F6] px-6 py-4">
+            {editingTransactionId ? (
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => {
+                  const tx = transactions.find((t) => t.id === editingTransactionId);
+                  if (tx) handleDeleteTransaction(tx);
+                }}
+                disabled={deleteTransactionMutation.isPending}
+                className="text-xs font-bold text-[#C85F4D] hover:bg-[#FDF0EC] hover:text-[#B65343]"
+              >
+                <Trash2 className="mr-1.5 h-3.5 w-3.5" /> Excluir
+              </Button>
+            ) : (
+              <div />
+            )}
+            <div className="flex gap-2">
+              <Button
+                variant="outline"
+                onClick={() => setDialogOpen(false)}
+                className="border-[#D3E1DC] bg-white text-xs font-bold text-[#486259]"
+              >
+                Cancelar
+              </Button>
+              <Button
+                onClick={saveTransaction}
+                disabled={createTransactionMutation.isPending || updateTransactionMutation.isPending}
+                className="bg-[#0E504C] text-xs font-bold text-white hover:bg-[#0A403D]"
+              >
+                {createTransactionMutation.isPending || updateTransactionMutation.isPending
+                  ? "Salvando..."
+                  : editingTransactionId
+                    ? "Salvar alterações"
+                    : "Salvar lançamento"}
+              </Button>
+            </div>
           </div>
         </DialogContent>
       </Dialog>
