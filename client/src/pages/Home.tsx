@@ -20,7 +20,6 @@ import {
   PiggyBank,
   Plus,
   ReceiptText,
-  Search,
   Sparkles,
   Target,
   WalletCards,
@@ -668,9 +667,11 @@ export default function Home() {
               </section>
 
               <section className="fin-panel mt-4 p-5 sm:p-6">
-                <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-                  <div><p className="fin-eyebrow">Lançamentos de {selectedMonth.toLowerCase()}</p><h2 className="mt-1 font-display text-2xl tracking-[-0.04em] text-[#173631]">{page === "expenses" ? "Saídas registradas" : "Entradas registradas"}</h2></div>
-                  <div className="flex gap-2"><div className="flex items-center gap-2 border border-[#DAE5E1] bg-[#FAFCFB] px-3 text-xs text-[#77908A]"><Search className="h-3.5 w-3.5" /> <input aria-label="Buscar lançamento" placeholder="Buscar" className="w-20 bg-transparent py-2 outline-none placeholder:text-[#8A9995]" /></div><button type="button" onClick={() => toast.info("Os filtros detalhados estarão disponíveis em breve.")} className="border border-[#DAE5E1] bg-white px-3 text-xs font-bold text-[#516B63]">Filtrar</button></div>
+                <div>
+                  <p className="fin-eyebrow">Lançamentos de {selectedMonth.toLowerCase()}</p>
+                  <h2 className="mt-1 font-display text-2xl tracking-[-0.04em] text-[#173631]">
+                    {page === "expenses" ? "Saídas registradas" : "Entradas registradas"}
+                  </h2>
                 </div>
                 <div className="mt-6"><div className="hidden grid-cols-[minmax(0,1.35fr)_minmax(100px,0.7fr)_120px_112px] gap-3 border-b border-[#DDE7E3] pb-3 text-[0.62rem] font-bold uppercase tracking-[0.13em] text-[#85938E] md:grid"><span>Movimentação</span><span>Categoria</span><span>Data</span><span className="text-right">Valor</span></div>{filteredTransactions.length ? filteredTransactions.map((transaction) => <TransactionRow key={transaction.id} transaction={transaction} />) : <p className="py-10 text-center text-sm text-[#82918D]">Nenhum lançamento salvo em {selectedMonth.toLowerCase()}.</p>}</div>
               </section>
