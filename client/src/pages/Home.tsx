@@ -86,6 +86,16 @@ const availableMonths = [
   "Dezembro 2026",
 ];
 
+function getCurrentMonthLabel() {
+  const now = new Date();
+  const currentMonthIdx = now.getMonth();
+  const currentYear = now.getFullYear();
+  const match = availableMonths.find(
+    (m, idx) => idx === currentMonthIdx && m.includes(String(currentYear))
+  );
+  return match ?? availableMonths[currentMonthIdx] ?? "Novembro 2026";
+}
+
 const currency = new Intl.NumberFormat("pt-BR", {
   style: "currency",
   currency: "BRL",
@@ -321,13 +331,14 @@ export default function Home() {
   const [page, setPage] = useState<Page>("dashboard");
   const [menuOpen, setMenuOpen] = useState(false);
   const [monthMenuOpen, setMonthMenuOpen] = useState(false);
-  const [selectedMonth, setSelectedMonth] = useState("Setembro 2026");
+  const [selectedMonth, setSelectedMonth] = useState<string>(getCurrentMonthLabel);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingTransactionId, setEditingTransactionId] = useState<number | null>(null);
   const [transactionType, setTransactionType] = useState<TransactionKind>("expense");
   const [description, setDescription] = useState("");
   const [category, setCategory] = useState("");
   const [amount, setAmount] = useState("");
+  const [transactionDate, setTransactionDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [cofrinhoDeposit, setCofrinhoDeposit] = useState("");
   const [cofrinhoTargetInput, setCofrinhoTargetInput] = useState("");
 
@@ -347,6 +358,9 @@ export default function Home() {
   const cofrinhoGoal = (savingsQuery.data?.targetAmountCents ?? 1200000) / 100;
   const cofrinhoProgress = Math.min(100, Math.round((cofrinhoAmount / cofrinhoGoal) * 100));
   const visibleTransactions = useMemo(() => {
+    if (selectedMonth === "Todos os meses") {
+      return transactions;
+    }
     const year = Number(selectedMonth.split(" ")[1]);
     const month = availableMonths.indexOf(selectedMonth) % 12;
     return transactions.filter((item) => item.timestamp.getFullYear() === year && item.timestamp.getMonth() === month);
@@ -407,6 +421,7 @@ export default function Home() {
     setDescription("");
     setCategory("");
     setAmount("");
+    setTransactionDate(new Date().toISOString().slice(0, 10));
     setDialogOpen(true);
   };
 
@@ -416,6 +431,7 @@ export default function Home() {
     setDescription(tx.title);
     setCategory(tx.category);
     setAmount(tx.value.toString());
+    setTransactionDate(tx.timestamp.toISOString().slice(0, 10));
     setDialogOpen(true);
   };
 
@@ -434,8 +450,8 @@ export default function Home() {
           description: description.trim(),
           category: category.trim(),
           amount: normalizedAmount,
+          date: transactionDate,
         });
-        setDialogOpen(false);
         toast.success(transactionType === "income" ? "Receita atualizada com sucesso." : "Despesa atualizada com sucesso.");
       } else {
         await createTransactionMutation.mutateAsync({
@@ -443,10 +459,26 @@ export default function Home() {
           description: description.trim(),
           category: category.trim(),
           amount: normalizedAmount,
+          date: transactionDate,
         });
-        setDialogOpen(false);
         toast.success(transactionType === "income" ? "Receita salva no seu saldo." : "Despesa salva no seu saldo.");
       }
+
+      if (transactionDate) {
+        const parts = transactionDate.split("-");
+        if (parts.length === 3) {
+          const yearNum = Number(parts[0]);
+          const monthIdx = Number(parts[1]) - 1;
+          const matchMonth = availableMonths.find((m, idx) => idx === monthIdx && m.includes(String(yearNum))) || availableMonths[monthIdx];
+          if (matchMonth && selectedMonth !== "Todos os meses") {
+            setSelectedMonth(matchMonth);
+          }
+        }
+      }
+
+      await utils.transactions.list.invalidate();
+      await transactionsQuery.refetch();
+      setDialogOpen(false);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Não foi possível salvar o lançamento.");
     }
@@ -578,12 +610,22 @@ export default function Home() {
             </div>
           </div>
           <div className="flex items-center gap-2 sm:gap-3">
-            <div className="relative hidden sm:block">
+            <div className="relative">
               <button type="button" aria-haspopup="listbox" aria-expanded={monthMenuOpen} className="flex items-center gap-2 border border-[#D7E4DF] bg-white px-3 py-2 text-xs font-bold text-[#49635C] transition hover:border-[#0E504C]" onClick={() => setMonthMenuOpen((current) => !current)}>
                 <CalendarDays className="h-3.5 w-3.5 text-[#0E504C]" /> {selectedMonth} <ChevronDown className={`h-3.5 w-3.5 transition-transform ${monthMenuOpen ? "rotate-180" : ""}`} />
               </button>
               {monthMenuOpen && (
                 <div role="listbox" aria-label="Selecionar mês" className="absolute right-0 top-[calc(100%+0.5rem)] z-30 max-h-72 w-48 overflow-auto rounded-xl border border-[#D7E4DF] bg-white p-1.5 shadow-[0_16px_35px_rgba(32,69,59,0.14)]">
+                  <button
+                    type="button"
+                    role="option"
+                    aria-selected={selectedMonth === "Todos os meses"}
+                    onClick={() => changeMonth("Todos os meses")}
+                    className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs font-bold transition ${selectedMonth === "Todos os meses" ? "bg-[#E6F4EE] text-[#0E504C]" : "text-[#61766E] hover:bg-[#F2F7F4] hover:text-[#0E504C]"}`}
+                  >
+                    Todos os meses
+                    {selectedMonth === "Todos os meses" && <span className="h-1.5 w-1.5 rounded-full bg-[#64D6B4]" />}
+                  </button>
                   {availableMonths.map((month) => (
                     <button key={month} type="button" role="option" aria-selected={selectedMonth === month} onClick={() => changeMonth(month)} className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs font-bold transition ${selectedMonth === month ? "bg-[#E6F4EE] text-[#0E504C]" : "text-[#61766E] hover:bg-[#F2F7F4] hover:text-[#0E504C]"}`}>
                       {month}
@@ -905,6 +947,16 @@ export default function Home() {
                   className="h-11 border-[#D5E3DE] bg-white focus-visible:ring-[#0E504C]"
                 />
               </div>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="tx-date" className="text-xs font-bold text-[#456259]">Data do lançamento</Label>
+              <Input
+                id="tx-date"
+                type="date"
+                value={transactionDate}
+                onChange={(event) => setTransactionDate(event.target.value)}
+                className="h-11 border-[#D5E3DE] bg-white focus-visible:ring-[#0E504C]"
+              />
             </div>
           </div>
           <div className="flex justify-end gap-2 border-t border-[#DFE9E5] bg-[#F5F8F6] px-6 py-4">

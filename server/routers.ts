@@ -32,6 +32,7 @@ const transactionInputSchema = z.object({
   description: z.string().trim().min(1).max(180),
   category: z.string().trim().min(1).max(80),
   amount: z.number().positive().max(100000000),
+  date: z.string().optional(),
 });
 
 const updateTransactionInputSchema = z.object({
@@ -40,6 +41,7 @@ const updateTransactionInputSchema = z.object({
   description: z.string().trim().min(1).max(180),
   category: z.string().trim().min(1).max(80),
   amount: z.number().positive().max(100000000),
+  date: z.string().optional(),
 });
 
 const depositInputSchema = z.object({
@@ -173,6 +175,7 @@ export const appRouter = router({
       description: input.description,
       category: input.category,
       amountCents: Math.round(input.amount * 100),
+      transactionDate: input.date ? new Date(input.date + "T12:00:00") : new Date(),
     })),
     update: protectedProcedure.input(updateTransactionInputSchema).mutation(({ input, ctx }) => db.updateTransaction({
       id: input.id,
@@ -181,6 +184,7 @@ export const appRouter = router({
       description: input.description,
       category: input.category,
       amountCents: Math.round(input.amount * 100),
+      transactionDate: input.date ? new Date(input.date + "T12:00:00") : undefined,
     })),
   }),
   savings: router({
