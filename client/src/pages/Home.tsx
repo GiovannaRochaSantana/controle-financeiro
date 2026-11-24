@@ -342,6 +342,9 @@ export default function Home() {
   const updateTargetMutation = trpc.savings.updateTarget.useMutation({
     onSuccess: () => savingsQuery.refetch(),
   });
+  const resetSavingsMutation = trpc.savings.resetAmount.useMutation({
+    onSuccess: () => savingsQuery.refetch(),
+  });
   const [page, setPage] = useState<Page>("dashboard");
   const [menuOpen, setMenuOpen] = useState(false);
   const [monthMenuOpen, setMonthMenuOpen] = useState(false);
@@ -543,6 +546,28 @@ export default function Home() {
       toast.success(`Meta atualizada para ${formatCurrency(normalizedTarget)}.`);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Não foi possível atualizar a meta.");
+    }
+  };
+
+  const handleResetCofrinho = async () => {
+    if (cofrinhoAmount <= 0) {
+      toast.info("O cofrinho já está zerado.");
+      return;
+    }
+    if (
+      !window.confirm(
+        `Tem certeza que deseja apagar o valor atual guardado no cofrinho (${formatCurrency(cofrinhoAmount)})? O saldo voltará para R$ 0,00.`
+      )
+    ) {
+      return;
+    }
+    try {
+      await resetSavingsMutation.mutateAsync();
+      await utils.savings.goal.invalidate();
+      await savingsQuery.refetch();
+      toast.success("Valor atual do cofrinho apagado com sucesso.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Não foi possível apagar o valor do cofrinho.");
     }
   };
 
@@ -838,7 +863,31 @@ export default function Home() {
                   <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#DDF8ED] text-[#0E504C]"><PiggyBank className="h-5 w-5" /></span>
                 </div>
                 <div className="mt-8 rounded-[1rem] bg-[#F2F7F4] p-5">
-                  <div className="flex items-end justify-between gap-3"><div><p className="fin-eyebrow">Guardado</p><p className="mt-2 font-display text-[2.6rem] leading-none tracking-[-0.05em] text-[#173631]">{formatCurrency(cofrinhoAmount)}</p></div><span className="text-sm font-extrabold text-[#218766]">{cofrinhoProgress}%</span></div>
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                    <div>
+                      <p className="fin-eyebrow">Guardado</p>
+                      <div className="mt-2 flex flex-wrap items-center gap-3">
+                        <p className="font-display text-[2.6rem] leading-none tracking-[-0.05em] text-[#173631]">
+                          {formatCurrency(cofrinhoAmount)}
+                        </p>
+                        {cofrinhoAmount > 0 && (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={handleResetCofrinho}
+                            disabled={resetSavingsMutation.isPending}
+                            className="h-8 rounded-lg border border-[#E98470]/30 bg-white px-2.5 text-xs font-bold text-[#C85F4D] hover:bg-[#FDF0EC] hover:text-[#B65343]"
+                            title="Apagar valor guardado no cofrinho"
+                          >
+                            <Trash2 className="mr-1.5 h-3.5 w-3.5" />
+                            {resetSavingsMutation.isPending ? "Apagando..." : "Apagar valor atual"}
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                    <span className="text-sm font-extrabold text-[#218766]">{cofrinhoProgress}%</span>
+                  </div>
                   <div className="mt-5 h-3 overflow-hidden rounded-full bg-[#D4E5DC]"><div className="h-full rounded-full bg-[#0E504C] transition-all duration-300" style={{ width: `${cofrinhoProgress}%` }} /></div>
                   <div className="mt-3 flex justify-between gap-3 text-xs font-semibold text-[#71837C]"><span>Começo</span><span>Meta: {formatCurrency(cofrinhoGoal)}</span></div>
                 </div>

@@ -52,4 +52,12 @@ describe("financial procedures", () => {
       code: "UNAUTHORIZED",
     });
   });
+
+  it("does not allow resetting savings amount without an authenticated user", async () => {
+    const caller = appRouter.createCaller(createPublicContext());
+
+    await expect(caller.savings.resetAmount()).rejects.toMatchObject({
+      code: "UNAUTHORIZED",
+    });
+  });
 });

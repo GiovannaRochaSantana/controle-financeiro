@@ -308,6 +308,22 @@ export async function updateSavingsGoalTarget(userId: number, targetAmountCents:
   });
 }
 
+export async function resetSavingsGoalAmount(userId: number) {
+  return withDbRetry(async () => {
+    const db = await getDb();
+    if (!db) throw new Error("Database is not configured");
+    const goal = await getOrCreateSavingsGoal(userId);
+    await db
+      .update(savingsGoals)
+      .set({ currentAmountCents: 0, updatedAt: new Date() })
+      .where(eq(savingsGoals.id, goal.id));
+    await db
+      .delete(savingsDeposits)
+      .where(and(eq(savingsDeposits.userId, userId), eq(savingsDeposits.goalId, goal.id)));
+    return getOrCreateSavingsGoal(userId);
+  });
+}
+
 export async function createPasswordResetToken(input: {
   userId: number;
   token: string;

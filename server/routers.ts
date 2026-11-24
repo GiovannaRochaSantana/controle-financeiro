@@ -240,6 +240,9 @@ export const appRouter = router({
     updateTarget: protectedProcedure.input(updateSavingsTargetSchema).mutation(async ({ input, ctx }) => {
       return db.updateSavingsGoalTarget(ctx.user.id, Math.round(input.targetAmount * 100));
     }),
+    resetAmount: protectedProcedure.mutation(async ({ ctx }) => {
+      return db.resetSavingsGoalAmount(ctx.user.id);
+    }),
   }),
 });
 
