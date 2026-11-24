@@ -73,7 +73,14 @@ export default function Login({ initialMode = "login" }: LoginProps) {
       await authQuery.refetch();
       setLocation("/dashboard");
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : "Não foi possível concluir o acesso.";
+      let message = err instanceof Error ? err.message : "Não foi possível concluir o acesso.";
+      if (
+        message.toLowerCase().includes("failed query") ||
+        message.toLowerCase().includes("econnrefused") ||
+        message.toLowerCase().includes("database is not configured")
+      ) {
+        message = "O banco de dados ainda está inicializando ou não está acessível. Aguarde alguns instantes e tente novamente.";
+      }
       setError(message);
     }
   };
@@ -276,12 +283,20 @@ export default function Login({ initialMode = "login" }: LoginProps) {
             )}
 
             {error && (
-              <p
+              <div
                 role="alert"
-                className="border-l-2 border-[#E98470] bg-[#FDF0EC] px-3 py-2.5 text-xs font-semibold text-[#B65343]"
+                className="space-y-1.5 rounded-md border-l-4 border-[#E98470] bg-[#FDF0EC] px-3.5 py-3 text-xs font-semibold text-[#B65343]"
               >
-                {error}
-              </p>
+                <p>{error}</p>
+                {error.toLowerCase().includes("banco") && (
+                  <button
+                    type="submit"
+                    className="inline-block text-[0.72rem] font-bold text-[#0E504C] underline hover:text-[#073732]"
+                  >
+                    Tentar novamente agora
+                  </button>
+                )}
+              </div>
             )}
 
             <Button

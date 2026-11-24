@@ -6,6 +6,7 @@ import { createExpressMiddleware } from "@trpc/server/adapters/express";
 import { registerOAuthRoutes } from "./oauth";
 import { registerStorageProxy } from "./storageProxy";
 import { appRouter } from "../routers";
+import { pingDatabase } from "../db";
 import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
 
@@ -66,6 +67,15 @@ async function startServer() {
   }
 
   console.log(`Server running on http://localhost:${port}/`);
+
+  // Verifica status do banco de dados MySQL de forma assíncrona
+  pingDatabase().then((connected) => {
+    if (connected) {
+      console.log("[Database] ✓ Conexão com o banco MySQL estabelecida com sucesso.");
+    } else {
+      console.warn("[Database] ⚠️ MySQL ainda não está respondendo. Verifique se o Docker está ativo (docker compose up -d).");
+    }
+  });
 }
 
 startServer().catch(console.error);

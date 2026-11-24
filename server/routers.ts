@@ -81,23 +81,59 @@ export const appRouter = router({
   auth: router({
     me: publicProcedure.query(opts => (opts.ctx.user ? publicUser(opts.ctx.user) : null)),
     register: publicProcedure.input(registerSchema).mutation(async ({ input, ctx }) => {
-      const existing = await db.getUserByEmail(input.email);
+      let existing;
+      try {
+        existing = await db.getUserByEmail(input.email);
+      } catch (err: any) {
+        console.error("[Auth] Database error checking existing email:", err);
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: err?.message?.includes("banco de dados")
+            ? err.message
+            : "O banco de dados ainda está inicializando ou não está acessível. Aguarde alguns instantes e tente novamente.",
+        });
+      }
+
       if (existing) {
         throw new TRPCError({ code: "CONFLICT", message: "Este email já está cadastrado." });
       }
 
-      const user = await db.createEmailUser({
-        openId: emailOpenId(input.email),
-        email: input.email,
-        name: input.name,
-        passwordHash: hashPassword(input.password),
-      });
+      let user;
+      try {
+        user = await db.createEmailUser({
+          openId: emailOpenId(input.email),
+          email: input.email,
+          name: input.name,
+          passwordHash: hashPassword(input.password),
+        });
+      } catch (err: any) {
+        console.error("[Auth] Database error creating user:", err);
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: err?.message?.includes("banco de dados")
+            ? err.message
+            : "Não foi possível criar o usuário no momento. Tente novamente em instantes.",
+        });
+      }
+
       const token = await sdk.createSessionToken(user.openId, { name: user.name ?? input.email });
       ctx.res.cookie(COOKIE_NAME, token, { ...getSessionCookieOptions(ctx.req), maxAge: ONE_YEAR_MS });
       return publicUser(user);
     }),
     login: publicProcedure.input(credentialsSchema).mutation(async ({ input, ctx }) => {
-      const user = await db.getUserByEmail(input.email);
+      let user;
+      try {
+        user = await db.getUserByEmail(input.email);
+      } catch (err: any) {
+        console.error("[Auth] Database error during login:", err);
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: err?.message?.includes("banco de dados")
+            ? err.message
+            : "O banco de dados ainda está inicializando ou não está acessível. Aguarde alguns instantes e tente novamente.",
+        });
+      }
+
       if (!user?.passwordHash || !verifyPassword(input.password, user.passwordHash)) {
         throw new TRPCError({ code: "UNAUTHORIZED", message: "Email ou senha incorretos." });
       }
