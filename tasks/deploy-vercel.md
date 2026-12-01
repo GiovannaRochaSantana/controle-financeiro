@@ -19,7 +19,7 @@ graph TD
 
 ### [TASK-01] Desacoplar Express App, Trust Proxy e `/api/health`
 - **Camada:** `api_contract`
-- **Status:** `pending`
+- **Status:** `approved`
 - **Depende de:** `Nenhuma`
 - **Definição de Conclusão (DoD):**
   - Criar `server/_core/app.ts` exportando `createApp()` com o app Express configurado com `app.set("trust proxy", 1)`, parsers JSON/urlencoded, `GET /api/health` (retornando HTTP `200` `{ ok: true, database: "connected" }` quando `pingDatabase()` for `true`, ou HTTP `503` `{ ok: false, database: "unavailable" }` quando `false`, sem vazar credenciais), `registerStorageProxy(app)`, `registerOAuthRoutes(app)` e `/api/trpc`.
@@ -29,7 +29,7 @@ graph TD
 
 ### [TASK-02] Entrypoint Vercel Function (`api/index.ts`) e `vercel.json`
 - **Camada:** `config`
-- **Status:** `pending`
+- **Status:** `approved`
 - **Depende de:** `TASK-01`
 - **Definição de Conclusão (DoD):**
   - Criar `api/index.ts` exportando a instância Express (`createApp()`) como handler Node.js compatível com Vercel Functions (sem `server.listen()`).
@@ -44,7 +44,7 @@ graph TD
 
 ### [TASK-03] Testes de Healthcheck/Cookies, Check e Build
 - **Camada:** `test`
-- **Status:** `pending`
+- **Status:** `approved`
 - **Depende de:** `TASK-02`
 - **Definição de Conclusão (DoD):**
   - Criar testes automatizados em `server/health.test.ts` validando `GET /api/health` (HTTP `200` quando o banco responde, HTTP `503` quando indisponível, sem vazar `DATABASE_URL`) e validação de `getSessionCookieOptions` com `x-forwarded-proto: https` (garantindo `httpOnly: true`, `sameSite: "lax"`, `secure: true`).
@@ -54,7 +54,7 @@ graph TD
 
 ### [TASK-04] Conectar Projeto na Vercel, Neon Marketplace e Env Vars
 - **Camada:** `config`
-- **Status:** `pending`
+- **Status:** `in_progress`
 - **Depende de:** `TASK-03`
 - **Definição de Conclusão (DoD):**
   - Commitar as entregas na branch `deploy-vercel`, integrar na branch `dev` e fazer push da `dev` para `origin/dev`.
