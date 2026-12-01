@@ -1,6 +1,6 @@
 import "dotenv/config";
 import { eq } from "drizzle-orm";
-import { getDb } from "./db";
+import { closeDb, getDb } from "./db";
 import { hashPassword } from "./routers";
 import { savingsDeposits, savingsGoals, transactions, users } from "../drizzle/schema";
 
@@ -10,7 +10,7 @@ async function runSeed() {
   const db = await getDb();
   if (!db) {
     console.error("❌ Não foi possível conectar ao banco de dados.");
-    console.error("👉 Certifique-se de que o MySQL está rodando e a DATABASE_URL no .env está correta.");
+    console.error("👉 Certifique-se de que o PostgreSQL está rodando e a DATABASE_URL no .env está correta.");
     console.error("   Exemplo: docker compose up -d");
     process.exit(1);
   }
@@ -118,10 +118,12 @@ async function runSeed() {
   console.log("   E-mail: demo@editorial.com");
   console.log("   Senha:  senha123");
   console.log("-------------------------------------------------------\n");
+  await closeDb();
   process.exit(0);
 }
 
-runSeed().catch((err) => {
+runSeed().catch(async (err) => {
   console.error("❌ Erro durante a execução do seed:", err);
+  await closeDb();
   process.exit(1);
 });

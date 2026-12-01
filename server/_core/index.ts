@@ -68,12 +68,12 @@ async function startServer() {
 
   console.log(`Server running on http://localhost:${port}/`);
 
-  // Verifica status do banco de dados MySQL de forma assíncrona
+  // Verifica status do banco de dados PostgreSQL de forma assíncrona
   pingDatabase().then((connected) => {
     if (connected) {
-      console.log("[Database] ✓ Conexão com o banco MySQL estabelecida com sucesso.");
+      console.log("[Database] ✓ Conexão com o banco PostgreSQL estabelecida com sucesso.");
     } else {
-      console.warn("[Database] ⚠️ MySQL ainda não está respondendo. Verifique se o Docker está ativo (docker compose up -d).");
+      console.warn("[Database] ⚠️ PostgreSQL ainda não está respondendo. Verifique se o Docker está ativo (docker compose up -d) ou se a DATABASE_URL está configurada.");
     }
   });
 }
