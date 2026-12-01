@@ -1,16 +1,13 @@
 import "dotenv/config";
-import express from "express";
 import { createServer } from "http";
-import net from "net";
-import { createExpressMiddleware } from "@trpc/server/adapters/express";
-import { registerOAuthRoutes } from "./oauth";
-import { registerStorageProxy } from "./storageProxy";
-import { appRouter } from "../routers";
 import { pingDatabase } from "../db";
-import { createContext } from "./context";
+import { createApp } from "./app";
 import { serveStatic, setupVite } from "./vite";
 
-function listenOnAvailablePort(server: ReturnType<typeof createServer>, startPort: number = 3000): Promise<number> {
+function listenOnAvailablePort(
+  server: ReturnType<typeof createServer>,
+  startPort: number = 3000
+): Promise<number> {
   return new Promise((resolve, reject) => {
     let currentPort = startPort;
 
@@ -37,21 +34,9 @@ function listenOnAvailablePort(server: ReturnType<typeof createServer>, startPor
 }
 
 async function startServer() {
-  const app = express();
+  const app = createApp();
   const server = createServer(app);
-  // Configure body parser with larger size limit for file uploads
-  app.use(express.json({ limit: "50mb" }));
-  app.use(express.urlencoded({ limit: "50mb", extended: true }));
-  registerStorageProxy(app);
-  registerOAuthRoutes(app);
-  // tRPC API
-  app.use(
-    "/api/trpc",
-    createExpressMiddleware({
-      router: appRouter,
-      createContext,
-    })
-  );
+
   // development mode uses Vite, production mode uses static files
   if (process.env.NODE_ENV === "development") {
     await setupVite(app, server);
@@ -73,7 +58,9 @@ async function startServer() {
     if (connected) {
       console.log("[Database] ✓ Conexão com o banco PostgreSQL estabelecida com sucesso.");
     } else {
-      console.warn("[Database] ⚠️ PostgreSQL ainda não está respondendo. Verifique se o Docker está ativo (docker compose up -d) ou se a DATABASE_URL está configurada.");
+      console.warn(
+        "[Database] ⚠️ PostgreSQL ainda não está respondendo. Verifique se o Docker está ativo (docker compose up -d) ou se a DATABASE_URL está configurada."
+      );
     }
   });
 }
